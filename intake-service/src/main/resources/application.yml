@@ -1,0 +1,46 @@
+spring:
+  application:
+    name: triageflow-intake
+  datasource:
+    url: jdbc:postgresql://localhost:5434/triageflow
+    username: triageflow
+    password: triageflow
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    bootstrap-servers: localhost:9094
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+    consumer:
+      group-id: triageflow-intake
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+triageflow:
+  topics:
+    requests: triage.requests
+    results: triage.results
+    requests-dlt: triage.requests.dlt
+    results-dlt: triage.results.dlt
+    partitions: 3
+  backlog:
+    pending-threshold: 500
+
+server:
+  port: 8082
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
