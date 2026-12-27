@@ -1,0 +1,35 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:triageflow;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  kafka:
+    consumer:
+      group-id: triageflow-intake-test
+      auto-offset-reset: earliest
+
+triageflow:
+  topics:
+    requests: triage.requests
+    results: triage.results
+    requests-dlt: triage.requests.dlt
+    results-dlt: triage.results.dlt
+    partitions: 3
+  backlog:
+    pending-threshold: 500
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
