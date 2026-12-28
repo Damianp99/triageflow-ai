@@ -1,5 +1,7 @@
 # triageflow-ai
 
+[![CI](https://github.com/Damianp99/triageflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/Damianp99/triageflow-ai/actions/workflows/ci.yml)
+
 An asynchronous triage pipeline for support tickets and incoming documents. A Java intake service
 accepts tickets over REST, stores them in PostgreSQL and publishes triage requests to Kafka. A Python
 worker picks up each request, classifies urgency and category, extracts structured fields, and
@@ -8,6 +10,25 @@ publishes the result back to Kafka, where the intake service updates the ticket.
 The worker calls an OpenAI-compatible LLM endpoint when an API key is configured. When no key is set,
 or the LLM times out or returns an error, it falls back to a deterministic keyword and regex rule
 engine, so the pipeline keeps working without any external dependency.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Client[Client] -->|POST /api/v1/tickets + Idempotency-Key| Intake[intake-service<br/>Spring Boot 3.5]
+    Intake -->|Store ticket and idempotency record| PG[(PostgreSQL)]
+    Intake -.->|After DB commit| Requests[[Kafka: triage.requests]]
+    Requests --> Worker[worker<br/>FastAPI + aiokafka]
+    Worker -->|LLM if configured| LLM[OpenAI-compatible LLM]
+    Worker -->|Fallback| Rules[Rule engine]
+    Worker -->|Result| Results[[Kafka: triage.results]]
+    Worker -->|Poison request| ReqDLT[[Kafka: triage.requests.dlt]]
+    Results --> Intake
+    Intake -->|Update ticket and history| PG
+    Intake -->|Exhausted retries or malformed result| ResDLT[[Kafka: triage.results.dlt]]
+```
+
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the flow, failure handling and design choices.
 
 ## Features
 
@@ -24,6 +45,7 @@ engine, so the pipeline keeps working without any external dependency.
 - RFC 9457 problem details for every API error
 - Micrometer metrics and a backlog health indicator for pending tickets
 - Synchronous preview endpoint on the worker for testing classification without Kafka
+- OpenAPI 3 specification and interactive Swagger UI for the intake service
 
 ## Tech stack
 
@@ -65,7 +87,7 @@ Without Docker, start PostgreSQL and Kafka with the compose file and run each se
 
     cd intake-service && mvn test      # unit tests
     cd intake-service && mvn verify    # unit and integration tests (EmbeddedKafka and H2, no Docker needed)
-    cd worker && pip install -r requirements-dev.txt && pytest
+    cd worker && pip install -r requirements-dev.txt && ruff check . && pytest
 
 The worker tests never call the network or need an LLM key: the LLM client is exercised with httpx mock transports.
 
@@ -103,6 +125,11 @@ Preview classification on the worker without Kafka:
       -H 'Content-Type: application/json' \
       -d '{"subject":"Production down","body":"Urgent: the API returns error 503"}'
 
+OpenAPI specification and Swagger UI of the intake service:
+
+    curl -s localhost:8082/v3/api-docs
+    # Swagger UI: http://localhost:8082/swagger-ui.html
+
 Health and metrics:
 
     curl -s localhost:8082/actuator/health
@@ -118,6 +145,8 @@ Health and metrics:
 | GET | /api/v1/tickets | List tickets, filters: status, category, priority, page, size |
 | GET | /api/v1/tickets/{id}/history | Triage history of a ticket |
 | POST | /api/v1/tickets/{id}/requeue | Start a new triage attempt |
+| GET | /v3/api-docs | OpenAPI 3 specification of the intake service |
+| GET | /swagger-ui.html | Swagger UI of the intake service |
 | POST | /api/v1/triage/preview (worker, port 8000) | Classify a subject and body synchronously |
 | GET | /health (worker, port 8000) | Worker status, consumer state and counters |
 
@@ -153,3 +182,7 @@ Result on `triage.results`:
     }
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the flow, failure handling and design choices.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
