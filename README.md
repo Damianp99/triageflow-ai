@@ -28,8 +28,6 @@ flowchart LR
     Intake -->|Exhausted retries or malformed result| ResDLT[[Kafka: triage.results.dlt]]
 ```
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the flow, failure handling and design choices.
-
 ## Features
 
 - Ticket and document intake with a required Idempotency-Key header: same key and payload replays the stored response, same key with a different payload returns 409
