@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
 from uuid import UUID
 
@@ -51,7 +51,7 @@ class TriageResult(BaseModel):
     extractedFields: dict[str, Any] | None = None
     engine: str | None = None
     error: str | None = None
-    processedAt: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+    processedAt: datetime = Field(default_factory=lambda: datetime.now(UTC))
 
     @classmethod
     def from_outcome(cls, request: TriageRequest, outcome: TriageOutcome) -> "TriageResult":
