@@ -50,7 +50,7 @@ class WorkerConsumer:
             if client is not None:
                 try:
                     await client.stop()
-                except Exception as ex:
+                except Exception as ex:  # noqa: BLE001 - shutdown must not fail on client errors
                     log.debug("Error while stopping Kafka client: %s", ex)
         self._consumer = None
         self._producer = None
@@ -63,7 +63,7 @@ class WorkerConsumer:
                 backoff = 1.0
             except asyncio.CancelledError:
                 raise
-            except Exception as ex:
+            except Exception as ex:  # noqa: BLE001 - keep the consumer alive and reconnect
                 log.warning("Kafka consumer loop failed, reconnecting in %.0fs: %s", backoff, ex)
                 await self._close()
                 await asyncio.sleep(backoff)

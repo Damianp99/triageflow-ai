@@ -19,6 +19,6 @@ class TriageEngine:
                 return await self._llm.triage(subject, body, customer_email)
             except LlmError as ex:
                 log.warning("LLM triage failed, falling back to rules: %s", ex)
-            except Exception as ex:  # defensive: never drop a ticket because of the LLM path
+            except Exception as ex:  # noqa: BLE001 - defensive: never drop a ticket because of the LLM path
                 log.warning("Unexpected LLM error, falling back to rules: %s", ex)
         return triage_with_rules(subject, body, customer_email)

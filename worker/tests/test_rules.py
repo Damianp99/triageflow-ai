@@ -1,4 +1,9 @@
-from app.rules import classify_category, classify_priority, extract_fields, triage_with_rules
+from app.rules import (
+    classify_category,
+    classify_priority,
+    extract_fields,
+    triage_with_rules,
+)
 
 
 def test_billing_duplicate_charge_is_high_priority():

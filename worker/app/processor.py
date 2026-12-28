@@ -101,7 +101,7 @@ class RequestProcessor:
         except (json.JSONDecodeError, UnicodeDecodeError) as ex:
             raise ValueError(f"Message is not valid JSON: {ex}") from ex
         if not isinstance(data, dict):
-            raise ValueError("Message must be a JSON object")
+            raise ValueError("Message must be a JSON object")  # noqa: TRY004 - caller routes ValueError to the DLT
         try:
             return TriageRequest.model_validate(data)
         except ValidationError as ex:
